@@ -1,0 +1,21 @@
+// De-identified public-release copy for npm1-lamc3-etp-all-precision-oncology.
+// Local absolute paths and case identifiers were replaced with portable relative
+// defaults (./workspace, ./clinical_data_restricted, SCH-ETP-01). Configure paths for local execution.
+
+#include <zlib.h>
+#include <string>
+#include <fstream>
+#include <iostream>
+#include <vector>
+#include <map>
+#include <stdexcept>
+#include <algorithm>
+using namespace std;
+bool line(gzFile f,string&s){char b[65536];if(!gzgets(f,b,sizeof(b))){int e;const char*m=gzerror(f,&e);if(e!=Z_OK&&e!=Z_STREAM_END)throw runtime_error(m);return false;}s=b;if(s.back()!='\n')throw runtime_error("overlong or unterminated line");s.pop_back();if(!s.empty()&&s.back()=='\r')s.pop_back();return true;}
+struct Read{string h,s,q;};
+bool readfq(gzFile f,Read&r){string plus;if(!line(f,r.h))return false;if(!line(f,r.s)||!line(f,plus)||!line(f,r.q))throw runtime_error("truncated FASTQ");if(r.h[0]!='@'||plus[0]!='+'||r.s.size()!=r.q.size()||r.s.empty())throw runtime_error("invalid FASTQ");return true;}
+string key(string h){h=h.substr(1,h.find(' ')-1);if(h.size()>2&&h[h.size()-2]=='/')h.resize(h.size()-2);return h;}
+string rc(string s){reverse(s.begin(),s.end());for(char&c:s)c=(c=='A'?'T':c=='T'?'A':c=='C'?'G':'C');return s;}
+int main(int argc,char**argv){if(argc!=5)return 2;gzFile a=gzopen(argv[1],"rb"),b=string(argv[2])=="SINGLE"?nullptr:gzopen(argv[2],"rb");if(!a||(string(argv[2])!="SINGLE"&&!b))return 3;bool gzip_inputs=!gzdirect(a)&&(!b||!gzdirect(b));gzbuffer(a,4*1024*1024);if(b)gzbuffer(b,4*1024*1024);ifstream pf(argv[3]);string motif;getline(pf,motif);if(!motif.empty()&&motif.back()=='\r')motif.pop_back();if(motif.size()!=40)return 4;vector<string> motifs{motif,rc(motif)};
+ unsigned long long fragments=0,reads=0,bases=0,q30=0,ambig=0,badid=0,candidate_reads=0,high_reads=0,candidate_pairs=0,high_pairs=0;map<int,unsigned long long> lengths;ofstream hits(string(argv[4])+".hits.tsv");hits<<"fragment\tmate\tstrand\toffset\tmismatches\tminQ\tsequence\tquality\n";
+ try{while(true){Read x,y;bool u=readfq(a,x),v=b?readfq(b,y):u;if(u!=v)throw runtime_error("mate record counts differ");if(!u)break;++fragments;if(b&&key(x.h)!=key(y.h))++badid;bool cp=false,hp=false;int mate=0;for(auto&r:(b?vector<Read>{x,y}:vector<Read>{x})){++mate;++reads;bases+=r.s.size();lengths[r.s.size()]++;for(char c:r.s){if(c!='A'&&c!='C'&&c!='G'&&c!='T'&&c!='N')throw runtime_error("unexpected nucleotide");ambig+=c=='N';}for(char q:r.q){if(q<33||q>126)throw runtime_error("invalid Phred33");q30+=q>=63;}bool cr=false,hr=false;for(int strand=0;strand<2;strand++){auto&m=motifs[strand];vector<int>starts;for(int seed=0;seed<2;seed++){auto seedseq=m.substr(seed*20,20);size_t pos=r.s.find(seedseq);while(pos!=string::npos){int start=(int)pos-seed*20;if(start>=0&&start+40<=(int)r.s.size())starts.push_back(start);pos=r.s.find(seedseq,pos+1);}}sort(starts.begin(),starts.end());starts.erase(unique(starts.begin(),starts.end()),starts.end());for(int start:starts){int mm=0,mq=99;for(int j=0;j<40;j++){mm+=r.s[start+j]!=m[j];mq=min(mq,int(r.q[start+j])-33);}if(mm<=1){cr=true;hr|=mq>=20;hits<<key(r.h)<<'\t'<<mate<<'\t'<<(strand?'-':'+')<<'\t'<<start<<'\t'<<mm<<'\t'<<mq<<'\t'<<r.s<<'\t'<<r.q<<'\n';}}}candidate_reads+=cr;high_reads+=hr;cp|=cr;hp|=hr;}candidate_pairs+=cp;high_pairs+=hp;if(fragments%5000000==0)cerr<<fragments<<" fragments\n";}if(gzclose(a)!=Z_OK||(b&&gzclose(b)!=Z_OK))throw runtime_error("gzip close error");if(badid)throw runtime_error("mate IDs differ");ofstream o(argv[4]);o<<"{\"status\":\"completed\",\"full_stream_crc\":"<<(gzip_inputs?"true":"null")<<",\"gzip_inputs\":"<<(gzip_inputs?"true":"false")<<",\"scan_fraction\":1.0,\"fragments\":"<<fragments<<",\"reads\":"<<reads<<",\"bases\":"<<bases<<",\"q30_bases\":"<<q30<<",\"N_bases\":"<<ambig<<",\"id_mismatches\":"<<badid<<",\"candidate_reads\":"<<candidate_reads<<",\"candidate_fragments\":"<<candidate_pairs<<",\"Q20_candidate_reads\":"<<high_reads<<",\"Q20_candidate_fragments\":"<<high_pairs<<",\"read_length_counts\":{";bool first=true;for(auto kv:lengths){if(!first)o<<',';first=false;o<<'"'<<kv.first<<"\":"<<kv.second;}o<<"}}\n";}catch(exception&e){cerr<<"FAILED after "<<fragments<<": "<<e.what()<<endl;return 5;}return 0;}
