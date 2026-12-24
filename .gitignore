@@ -1,0 +1,45 @@
+# Sequencing & binary bioinformatics files (never commit!)
+*.fq
+*.fq.gz
+*.fastq
+*.fastq.gz
+*.bam
+*.bai
+*.cram
+*.crai
+*.sam
+*.vcf.gz
+*.dcd
+*.xtc
+*.trr
+*.cpt
+*.nc
+*.h5
+*.hdf5
+*.rds
+*.RData
+*.npz
+*.npy
+*.pt
+*.pth
+
+# Clinical / sensitive documents
+*.pdf
+*.docx
+*.xlsx
+*.zip
+clinical_data_restricted/
+local_tools/
+workspace/
+
+# Python / R / OS caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.Rhistory
+.RData
+.Rproj.user/
+.DS_Store
+Thumbs.db

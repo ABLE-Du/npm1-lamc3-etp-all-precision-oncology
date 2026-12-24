@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the associated manuscript."
+title: "Profiling a Novel NPM1::LAMC3 Fusion Informs Precision Diagnosis and Pharmacogenomic Targeting in Pediatric ETP-ALL"
+type: software
+authors:
+  - family-names: Du
+    given-names: ChengKan
+    email: duchengkan@163.com
+    affiliation: "Department of Molecular Genetic Medicine, Shanghai Children's Hospital, School of Medicine, Shanghai Jiao Tong University"
+  - family-names: Jiang
+    given-names: LinLin
+    email: jiangll@shchildren.com.cn
+    affiliation: "Department of Laboratory Medicine, Shanghai Children's Hospital, School of Medicine, Shanghai Jiao Tong University"
+  - family-names: Wang
+    given-names: SiJian
+    email: wsjlabhome@163.com
+    affiliation: "Department of Laboratory Medicine, Shanghai Children's Hospital, School of Medicine, Shanghai Jiao Tong University"
+  - family-names: Zhang
+    given-names: Na
+    email: abczhangna@hotmail.com
+    affiliation: "Department of Haematology, Shanghai Children's Hospital, School of Medicine, Shanghai Jiao Tong University"
+license: MIT
+keywords:
+  - ETP-ALL
+  - NPM1::LAMC3
+  - pediatric leukemia
+  - pharmacogenomics
+  - molecular dynamics
+  - precision oncology
